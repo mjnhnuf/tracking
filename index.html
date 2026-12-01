@@ -274,6 +274,30 @@ html{scroll-behavior:smooth}.big{scroll-margin-top:12px}
 .totop:hover{background:linear-gradient(135deg,#1C2C5B,#2E86C8);transform:translateY(-3px)}
 .totop:focus-visible{outline:3px solid #1C2C5B;outline-offset:3px}
 @media print{.ft,.totop{display:none!important}}
+
+/* ===== MÔ HÌNH 4D ===== */
+.cm{--bd:#cbd5e1;--tx:#1f2937;--nv:#12304f;--sb:#2563eb;--mt:#64748b;background:#f8fafc;border:1px solid var(--bd);border-radius:14px;padding:14px 16px;color:var(--tx);break-inside:avoid}
+.cm-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cm-top h4{margin:0;font-size:15px;color:var(--nv);letter-spacing:.2px;display:flex;align-items:center;gap:6px}
+.cm-sp{flex:1}
+.cm-b{border:1px solid var(--bd);background:#fff;color:var(--nv);border-radius:8px;padding:7px 12px;font:600 13px var(--font);cursor:pointer;text-decoration:none;display:inline-flex;gap:6px;align-items:center;transition:all .15s}
+.cm-b:hover{border-color:var(--sb);background:#f1f5f9}
+.cm-b.pri{background:var(--nv);color:#fff;border-color:var(--nv)}
+.cm-b.pri:hover{background:#284664;border-color:#284664}
+.cm-fr{margin-top:12px}
+.cm-frt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.cm-fr iframe{width:100%;height:680px;border:1px solid var(--bd);border-radius:10px;background:#fff;display:block}
+.cm-note{color:var(--mt);font-size:12px;margin-top:6px}
+.cm-snap{display:none;width:100%;max-height:460px;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+.cm-4d-meta{display:none;margin-top:8px;padding:8px 12px;background:#f1f5f9;border-left:4px solid var(--nv);border-radius:6px;font-size:12px;color:#334155}
+@media print{
+  .cm-b,.cm-note{display:none!important}
+  body.pp-4d-view .cm-fr iframe{display:none!important}
+  body.pp-4d-view .cm-snap{display:block!important}
+  body.pp-4d-view .cm-4d-meta{display:block!important}
+  body.pp-4d-view .cm-fr{margin-top:6px}
+  body:not(.pp-4d-view) .cm-fr{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -296,7 +320,7 @@ html{scroll-behavior:smooth}.big{scroll-margin-top:12px}
 <div class="toast" id="toast"></div>
 <main>
   <section class="big" id="sec1">
-    <div class="bh"><div><h2>Tình trạng gia công - Lan can (Cầu Đi Bộ)</h2><p id="bsub"></p></div><div class="hbs"><button class="hb" id="upd">⬆ Cập nhật dữ liệu</button><button class="hb" data-pdf="sec1">⬇ Xuất PDF</button></div><input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden></div>
+    <div class="bh"><div><h2>Tình trạng gia công - Lan can (Cầu Đi Bộ)</h2><p id="bsub"></p></div><div class="hbs"><button class="hb" id="upd">⬆ Cập nhật dữ liệu</button><button class="hb" data-pdf="sec1">⬇ Xuất PDF</button><button class="hb" id="pdf4d" type="button" title="Xuất PDF tập trung khung View 4D SPM & tiến độ Lan can">🧊 Xuất PDF (View 4D SPM)</button></div><input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden></div>
     <div class="bb">
       <div class="pipe" id="pipe"></div>
       <h3 class="sh">Cảnh báo tự động <small>Tính từ kế hoạch và số liệu tại ngày cập nhật</small></h3>
@@ -305,6 +329,8 @@ html{scroll-behavior:smooth}.big{scroll-margin-top:12px}
       <div class="tools" id="tools"><input type="search" id="q" placeholder="Tìm hạng mục…" aria-label="Tìm hạng mục">
         <button class="btn on" data-f="all">Tất cả</button><button class="btn" data-f="warn">Cần chú ý</button></div>
       <div class="tw"><table id="tb"></table></div>
+      <h3 class="sh">Mô hình 4D <small>Trực quan hóa tiến độ gia công &amp; lắp dựng trên mô hình 3D/4D</small></h3>
+      <div id="cmroot"></div>
     </div>
   </section>
   <section class="big nv" id="sec2">
@@ -664,12 +690,23 @@ TABS.forEach(([k])=>idbGet(k).then(d=>{if(d&&d.rows&&d.rows.length){prep(k,d);if
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");
   if(g){const s=document.getElementById(g.dataset.go);if(s)s.scrollIntoView({behavior:"smooth",block:"start"});return}
-  const b=e.target.closest("[data-pdf]");if(!b)return;
-  const c1="pp",c2="pp-"+b.dataset.pdf,B=document.body;
-  B.classList.add(c1,c2);
-  const done=()=>{B.classList.remove(c1,c2);window.removeEventListener("afterprint",done)};
+  const p4d=e.target.closest("#pdf4d");
+  const b=p4d||e.target.closest("[data-pdf]");if(!b)return;
+  const secId=p4d?"sec1":b.dataset.pdf;
+  const B=document.body;
+  const is4DMode=Boolean(p4d)||secId==="sec1";
+  B.classList.add("pp","pp-"+secId);
+  if(is4DMode){
+    B.classList.add("pp-4d-view");
+    if(typeof window.__prepare4DPrint==="function")window.__prepare4DPrint();
+  }
+  const done=()=>{
+    B.classList.remove("pp","pp-"+secId,"pp-4d-view");
+    window.removeEventListener("afterprint",done);
+  };
   window.addEventListener("afterprint",done);
-  setTimeout(()=>print(),50)});
+  setTimeout(()=>print(),80);
+});
 </script>
 <script>
 /* ===== XUẤT HTML: lưu trang + dữ liệu hiện tại thành 1 file .html ===== */
@@ -677,7 +714,7 @@ document.addEventListener("click",e=>{
   const safe=o=>JSON.stringify(o).replace(/<\//g,"<\\/");
   function build(){
     const c=document.documentElement.cloneNode(true);
-    ["#bsub","#bsub2","#bsub3","#pipe","#al","#sec2b","#sec3b","#clk"].forEach(s=>{const e=c.querySelector(s);if(e)e.innerHTML=""});
+    ["#bsub","#bsub2","#bsub3","#pipe","#al","#sec2b","#sec3b","#clk","#cmroot"].forEach(s=>{const e=c.querySelector(s);if(e)e.innerHTML=""});
     const tb=c.querySelector("#tb");if(tb){tb.innerHTML="";tb.removeAttribute("class")}
     c.querySelectorAll("[data-f]").forEach(b=>b.classList.toggle("on",b.dataset.f==="all"));
     const tt=c.querySelector("#totop");if(tt)tt.classList.remove("show");const t=c.querySelector("#toast");if(t)t.className="toast";
@@ -706,6 +743,57 @@ document.addEventListener("click",e=>{
   const upd=()=>b.classList.toggle("show",(window.scrollY||document.documentElement.scrollTop)>300);
   addEventListener("scroll",upd,{passive:true});upd();
   b.onclick=()=>window.scrollTo({top:0,behavior:"smooth"});
+})();
+</script>
+<script>
+/* ===== MÔ HÌNH 4D (nhúng trực tiếp khung xem 4D + tối ưu xuất PDF view 4D SPM) ===== */
+(function(){
+  const URL4D="https://4d.spm.daidung.net:10325/eview/4c3e1071-6793-41a0-a3e3-471705597acc";
+  const root=document.getElementById("cmroot");if(!root)return;
+  root.innerHTML='<div class="cm" id="cm4dCard">'+
+    '<div class="cm-top">'+
+      '<h4>🧊 Mô hình 4D SPM – Phần Lan Can</h4>'+
+      '<span class="cm-sp"></span>'+
+      '<button class="cm-b" data-act="pdf4d" type="button" title="Xuất PDF kèm trạng thái View 4D SPM">⬇ Xuất PDF 4D</button>'+
+      '<button class="cm-b" data-act="full" type="button">⛶ Toàn màn hình</button>'+
+      '<button class="cm-b" data-act="rel" type="button">↻ Tải lại</button>'+
+      '<button class="cm-b" data-act="pop" type="button">🪟 Cửa sổ riêng</button>'+
+      '<a class="cm-b pri" href="'+URL4D+'" target="_blank" rel="noopener">↗ Mở tab mới</a>'+
+      '<button class="cm-b" id="cm4d" type="button">▾ Thu gọn</button>'+
+    '</div>'+
+    '<div class="cm-fr" id="cmfr">'+
+      '<iframe id="cmif" src="'+URL4D+'" title="Mô hình 4D SPM" allow="fullscreen; xr-spatial-tracking; accelerometer; gyroscope; clipboard-write" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>'+
+      '<img id="cmsnap" class="cm-snap" alt="Ảnh chụp khung View 4D SPM">'+
+      '<div class="cm-4d-meta" id="cm4dMeta"></div>'+
+      '<div class="cm-note">Mẹo: Nếu trình duyệt chặn hiển thị khung nhúng nội bộ (HTTPS/chứng chỉ), hãy bấm <b>Cửa sổ riêng</b> hoặc <b>Mở tab mới</b> để xem trực tiếp. Khi xuất PDF ở view 4D, hệ thống tự mở khung 4D nếu đang thu gọn và ghi nhận thời điểm/liên kết view 4D SPM.</div>'+
+    '</div>'+
+  '</div>';
+  const $c=i=>document.getElementById(i);
+  function prepare4DPrint(){
+    const f=$c("cmfr"),btn=$c("cm4d"),meta=$c("cm4dMeta"),snap=$c("cmsnap");
+    if(f&&f.hidden){f.hidden=false;if(btn)btn.textContent="▾ Thu gọn"}
+    const now=new Date().toLocaleString("vi-VN");
+    const dStr=(typeof DATA!=="undefined"&&DATA&&DATA.dataDate)?dmy(DATA.dataDate):"–";
+    if(meta){
+      meta.innerHTML="<b>Nguồn View 4D SPM:</b> "+URL4D+" &nbsp;|&nbsp; <b>Ngày số liệu:</b> "+dStr+" &nbsp;|&nbsp; <b>Thời điểm xuất PDF:</b> "+now+
+        "<br><i>Lưu ý: Khung 4D SPM sử dụng WebGL/iframe bảo mật (cross-origin); nếu trình duyệt không chụp trực tiếp được canvas 3D bên trong iframe, bản PDF vẫn giữ khung 4D, liên kết SPM và bảng/cảnh báo Lan can đầy đủ.</i>";
+    }
+    if(snap){snap.removeAttribute("src")}
+  }
+  window.__prepare4DPrint=prepare4DPrint;
+  window.__URL4D=URL4D;
+  root.addEventListener("click",e=>{
+    const a=e.target.closest("[data-act]");if(!a)return;
+    if(a.dataset.act==="pop")window.open(URL4D,"daidung4d","width=1280,height=820,resizable=yes,scrollbars=yes");
+    else if(a.dataset.act==="full"){const f=$c("cmif");if(f&&f.requestFullscreen)f.requestFullscreen().catch(()=>toast("Trình duyệt không cho phóng to khung này"))}
+    else if(a.dataset.act==="rel"){const f=$c("cmif");if(f)f.src=URL4D}
+    else if(a.dataset.act==="pdf4d"){const trigger=$("#pdf4d")||a;trigger.click()}
+  });
+  $c("cm4d").onclick=()=>{
+    const f=$c("cmfr"),btn=$c("cm4d");
+    f.hidden=!f.hidden;
+    btn.textContent=f.hidden?"▸ Mở khung 4D":"▾ Thu gọn";
+  };
 })();
 </script>
 </body>
