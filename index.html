@@ -294,16 +294,8 @@ html{scroll-behavior:smooth}.big{scroll-margin-top:12px}
 .cm-frt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .cm-fr iframe{width:100%;height:680px;border:1px solid var(--bd);border-radius:10px;background:#fff;display:block}
 .cm-note{color:var(--mt);font-size:12px;margin-top:6px}
-.cm-snap{display:none;width:100%;max-height:460px;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
-.cm-4d-meta{display:none;margin-top:8px;padding:8px 12px;background:#f1f5f9;border-left:4px solid var(--nv);border-radius:6px;font-size:12px;color:#334155}
 @media print{
-  .cm-b,.cm-note{display:none!important}
-  body.pp-4d-view .cm-fr iframe{display:none!important}
-  body.pp-4d-view .cm-snap[src]:not([src=""]){display:block!important}
-  body.pp-4d-view .cm-snap:not([src]),body.pp-4d-view .cm-snap[src=""]{display:none!important}
-  body.pp-4d-view .cm-4d-meta{display:block!important}
-  body.pp-4d-view .cm-fr{margin-top:6px}
-  body:not(.pp-4d-view) .cm-fr{display:none!important}
+  .sh-4d,#cmroot,#cmroot2,.cm,.cm-b,.cm-note,.cm-fr{display:none!important}
 }
 </style>
 </head>
@@ -335,7 +327,7 @@ html{scroll-behavior:smooth}.big{scroll-margin-top:12px}
       <div class="tools" id="tools"><input type="search" id="q" placeholder="Tìm hạng mục…" aria-label="Tìm hạng mục">
         <button class="btn on" data-f="all">Tất cả</button><button class="btn" data-f="warn">Cần chú ý</button></div>
       <div class="tw"><table id="tb"></table></div>
-      <h3 class="sh">Mô hình 4D <small>Trực quan hóa tiến độ gia công &amp; lắp dựng trên mô hình 3D/4D</small></h3>
+      <h3 class="sh sh-4d">Mô hình 4D <small>Trực quan hóa tiến độ gia công &amp; lắp dựng trên mô hình 3D/4D</small></h3>
       <div id="cmroot"></div>
     </div>
   </section>
@@ -343,7 +335,7 @@ html{scroll-behavior:smooth}.big{scroll-margin-top:12px}
     <div class="bh"><div><h2>Tình trạng gia công CS11 - Nhà máy Bình Chánh</h2><p id="bsub2"></p></div><div class="hbs"><button class="hb" id="upd2">⬆ Cập nhật dữ liệu</button><button class="hb" data-pdf="sec2">⬇ Xuất PDF</button></div><input type="file" id="file2" accept=".xlsx,.xlsm,.xls" hidden></div>
     <div class="bb">
       <div id="sec2b"></div>
-      <h3 class="sh">Mô hình 4D <small>Trực quan hóa tiến độ gia công &amp; lắp dựng trên mô hình 3D/4D</small></h3>
+      <h3 class="sh sh-4d">Mô hình 4D <small>Trực quan hóa tiến độ gia công &amp; lắp dựng trên mô hình 3D/4D</small></h3>
       <div id="cmroot2"></div>
     </div>
   </section>
@@ -703,18 +695,12 @@ TABS.forEach(([k])=>idbGet(k).then(d=>{if(d&&d.rows&&d.rows.length){prep(k,d);if
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");
   if(g){const s=document.getElementById(g.dataset.go);if(s)s.scrollIntoView({behavior:"smooth",block:"start"});return}
-  const p4d=e.target.closest("#pdf4d");
-  const b=p4d||e.target.closest("[data-pdf]");if(!b)return;
-  const secId=p4d?"sec1":b.dataset.pdf;
+  const b=e.target.closest("[data-pdf]");if(!b)return;
+  const secId=b.dataset.pdf;
   const B=document.body;
-  const is4DMode=Boolean(p4d)||secId==="sec1"||secId==="sec2";
   B.classList.add("pp","pp-"+secId);
-  if(is4DMode){
-    B.classList.add("pp-4d-view");
-    if(typeof window.__prepare4DPrint==="function")window.__prepare4DPrint();
-  }
   const done=()=>{
-    B.classList.remove("pp","pp-"+secId,"pp-4d-view");
+    B.classList.remove("pp","pp-"+secId);
     window.removeEventListener("afterprint",done);
   };
   window.addEventListener("afterprint",done);
@@ -814,9 +800,7 @@ document.addEventListener("click",e=>{
         '</div>'+
         '<div class="cm-fr">'+
           '<iframe src="'+m.url+'" title="'+m.title.replace(/^🧊\s*/,"")+'" allow="fullscreen; xr-spatial-tracking; accelerometer; gyroscope; clipboard-write" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>'+
-          '<img class="cm-snap" alt="Ảnh chụp khung View 4D SPM">'+
-          '<div class="cm-4d-meta"></div>'+
-          '<div class="cm-note">Mẹo: Nếu trình duyệt chặn hiển thị khung nhúng nội bộ (HTTPS/chứng chỉ), hãy bấm <b>Cửa sổ riêng</b> để xem trực tiếp. Khi xuất PDF ở view 4D, hệ thống tự mở khung 4D nếu đang thu gọn và ghi nhận thời điểm/liên kết view 4D SPM.</div>'+
+          '<div class="cm-note">Mẹo: Nếu trình duyệt chặn hiển thị khung nhúng nội bộ (HTTPS/chứng chỉ), hãy bấm <b>Cửa sổ riêng</b> để xem trực tiếp.</div>'+
         '</div>'+
       '</div>'
     )).join("");
@@ -845,30 +829,7 @@ document.addEventListener("click",e=>{
 
   GROUPS.forEach(renderGroup);
 
-  function prepare4DPrint(){
-    const now=new Date().toLocaleString("vi-VN");
-    GROUPS.forEach(grp=>{
-      const root=document.getElementById(grp.rootId);if(!root)return;
-      const srcObj=grp.sec==="sec2"?window.__D2:(typeof DATA!=="undefined"?DATA:null);
-      const dStr=(srcObj&&srcObj.dataDate)?dmy(srcObj.dataDate):"–";
-      const scopeLabel=grp.sec==="sec2"?"CS11":"Lan can";
-      root.querySelectorAll(".cm").forEach(card=>{
-        const idx=Number(card.dataset.idx)||0;
-        const m=grp.models[idx]||grp.models[0];
-        const f=card.querySelector(".cm-fr");
-        const tog=card.querySelector('[data-act="tog"]');
-        const meta=card.querySelector(".cm-4d-meta");
-        const snap=card.querySelector(".cm-snap");
-        if(f&&f.hidden){f.hidden=false;if(tog)tog.textContent="▾ Thu gọn"}
-        if(meta){
-          meta.innerHTML="<b>Nguồn View 4D SPM ("+m.title.replace(/^🧊\s*/,"")+"):</b> "+m.url+" &nbsp;|&nbsp; <b>Ngày số liệu:</b> "+dStr+" &nbsp;|&nbsp; <b>Thời điểm xuất PDF:</b> "+now+
-            "<br><i>Lưu ý: Khung 4D SPM sử dụng WebGL/iframe bảo mật (cross-origin); nếu trình duyệt không chụp trực tiếp được canvas 3D bên trong iframe, bản PDF vẫn giữ khung 4D, liên kết SPM và bảng/cảnh báo "+scopeLabel+" đầy đủ.</i>";
-        }
-        if(snap){snap.removeAttribute("src")}
-      });
-    });
-  }
-  window.__prepare4DPrint=prepare4DPrint;
+
   window.__URL4D=GROUPS[0].models[0].url;
   window.__MODELS4D=GROUPS.flatMap(g=>g.models);
 })();
